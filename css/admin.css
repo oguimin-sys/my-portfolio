@@ -107,3 +107,15 @@ button { font-family: inherit; cursor: pointer; }
   .item-card { flex-direction: column; }
   .item-fields { grid-template-columns: 1fr; }
 }
+
+/* ---- 히어로: 위치 이동 컨트롤 / 미리보기 ---- */
+.pos-ctrl { border: 1px dashed var(--a-line); border-radius: 8px; padding: 12px 14px 2px; margin: 4px 0 6px; }
+.pos-ctrl-body { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.pos-ctrl-sliders { flex: 1; min-width: 240px; }
+.pos-pad { display: grid; grid-template-columns: repeat(3, 34px); grid-auto-rows: 30px; gap: 4px; margin-bottom: 16px; }
+.pos-pad .btn { padding: 0; width: 34px; height: 30px; line-height: 1; }
+.hero-pv-card { position: sticky; top: 8px; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+#hero-pv-stage { position: relative; width: 100%; max-width: 400px; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--a-line); border-radius: 8px; background: #0e0f12; }
+#hero-pv-inner { position: absolute; left: 0; top: 0; width: 1200px; height: 675px; transform-origin: 0 0; overflow: hidden; }
+#il-pv { width: 100%; }
+.hero-layer-card .field-row { align-items: flex-end; }

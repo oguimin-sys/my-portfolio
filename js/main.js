@@ -108,12 +108,17 @@ function renderHero() {
   const kicker = document.getElementById("hero-kicker");
   kicker.textContent = h.kicker.text;
   kicker.style.color = h.kicker.color;
-  kicker.style.fontSize = h.kicker.fontSize + "px";
+  kicker.style.fontSize = heroFs(h.kicker.fontSize, 10);
+  kicker.style.left = heroOff(h.kicker.offsetX);
+  kicker.style.top = heroOff(h.kicker.offsetY);
 
   const titleEl = document.getElementById("hero-title");
   titleEl.innerHTML = escapeHtml(h.title.text).replace(/\n/g, "<br>");
   titleEl.style.color = h.title.color;
   titleEl.style.setProperty("--hero-title-size", h.title.fontSize + "px");
+  titleEl.style.fontSize = heroFs(h.title.fontSize, 28);
+  titleEl.style.left = heroOff(h.title.offsetX);
+  titleEl.style.top = heroOff(h.title.offsetY);
   titleEl.classList.remove("hero-anim-fade", "hero-anim-slide-left", "hero-anim-slide-right");
   void titleEl.offsetWidth; // 리플로우로 애니메이션 재시작
   titleEl.classList.add(`hero-anim-${h.animation || "fade"}`);
@@ -121,7 +126,9 @@ function renderHero() {
   const subEl = document.getElementById("hero-sub");
   subEl.textContent = h.sub.text;
   subEl.style.color = h.sub.color;
-  subEl.style.fontSize = h.sub.fontSize + "px";
+  subEl.style.fontSize = heroFs(h.sub.fontSize, 14);
+  subEl.style.left = heroOff(h.sub.offsetX);
+  subEl.style.top = heroOff(h.sub.offsetY);
 
   const tg = h.tags;
   const tagsEl = document.getElementById("hero-tags");
@@ -148,6 +155,45 @@ function renderHero() {
         </span>`;
       }
       return `<span class="hero-tools-badge hero-tool-text" style="${commonStyle};font-size:${ts.fontSize}px${forceSquare}">${escapeHtml(t.short)}</span>`;
+    })
+    .join("");
+
+  renderHeroLayers(h);
+}
+
+/* 히어로 글자 크기: 기준 화면폭 1200px 이상에서는 지정한 px 그대로, 좁아지면 비율로 줄어듭니다. */
+function heroFs(size, floor) {
+  size = Number(size) || 16;
+  return `clamp(${Math.min(size, floor)}px, ${(size / 12).toFixed(2)}vw, ${size}px)`;
+}
+/* 히어로 글자 상하좌우 이동량(px) → 화면이 좁으면 비율로 줄어듭니다. */
+function heroOff(v) {
+  v = Number(v) || 0;
+  if (v === 0) return "0px";
+  return v > 0 ? `min(${v}px, ${(v / 12).toFixed(2)}vw)` : `max(${v}px, ${(v / 12).toFixed(2)}vw)`;
+}
+/* 히어로 추가 레이어 (자유 텍스트 / PNG 이미지) */
+function renderHeroLayers(h) {
+  const section = document.getElementById("hero");
+  let box = document.getElementById("hero-layers");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "hero-layers";
+    box.className = "hero-layers";
+    section.insertBefore(box, section.firstChild);
+  }
+  box.innerHTML = (h.layers || [])
+    .filter((l) => l && l.visible !== false)
+    .map((l) => {
+      const base = `left:${Number(l.x ?? 50)}%;top:${Number(l.y ?? 50)}%;transform:translate(-50%,-50%) rotate(${Number(l.rotate) || 0}deg);opacity:${(l.opacity ?? 100) / 100};z-index:${l.front === false ? 0 : 3}`;
+      if (l.type === "image") {
+        if (!l.image) return "";
+        const w = Number(l.width) || 300;
+        return `<div class="hero-layer" style="${base}"><img src="${l.image}" alt="" style="width:min(${w}px, ${(w / 12).toFixed(2)}vw)"></div>`;
+      }
+      const fs = Number(l.fontSize) || 48;
+      const style = `${base};color:${l.color || "#ffffff"};font-size:${heroFs(fs, 12)};font-weight:${l.weight || 700};letter-spacing:${(Number(l.letterSpacing) || 0) / 100}em;line-height:1.1;white-space:pre;text-align:center;font-family:var(--font-display)`;
+      return `<div class="hero-layer" style="${style}">${escapeHtml(l.text || "")}</div>`;
     })
     .join("");
 }
@@ -635,6 +681,15 @@ function renderIllustrator() {
   grid.style.setProperty("--row-gap", cfg.layout.rowGap + "px");
   grid.style.setProperty("--item-gap", cfg.layout.itemGap + "px");
   grid.style.setProperty("--image-ratio", cfg.layout.imageRatio + "%");
+  // 다단 설정: 1 = 기존 좌(이미지)/우(글) 배치, 2~6 = 카드형 다단 배치
+  const L = cfg.layout;
+  const cols = Math.max(1, Math.min(6, Number(L.columns) || 1));
+  grid.classList.toggle("is-multi", cols > 1);
+  grid.style.setProperty("--il-cols", cols);
+  grid.style.setProperty("--il-cols-md", Math.min(cols, 2));
+  grid.style.setProperty("--col-gap", (L.colGap ?? 24) + "px");
+  grid.style.setProperty("--thumb-w", (L.thumbWidth ?? 100) + "%");
+  grid.style.setProperty("--thumb-aspect", `100 / ${Math.max(10, Number(L.thumbRatio) || 100)}`);
   grid.innerHTML = cfg.items
     .map((it, idx) => {
       const ex = it.expand || { type: "text", text: it.description || "", image: "" };

@@ -591,20 +591,27 @@ function renderHeroPanel() {
   const h = DATA.hero;
   const el = document.getElementById("panel-hero");
   el.innerHTML = `
+    <div class="card hero-pv-card" id="hero-pv-card">
+      <h3>실시간 미리보기 <label class="toggle-inline" style="font-weight:400"><span>스크롤해도 고정</span>${toggleSwitchHtml("hero-pv-pin", true)}</label></h3>
+      <div id="hero-pv-stage"><div id="hero-pv-inner"></div></div>
+      <p class="field-hint" style="margin-top:8px">16:9 화면 기준의 대략적인 미리보기입니다 (텍스트 뱃지·아이콘은 표시되지 않습니다). 정확한 모습은 "사이트 미리보기"에서 확인하세요.</p>
+    </div>
     ${backgroundCardHtml("hero")}
     <div class="card">
       <h3>텍스트</h3>
       <div class="field-row">
         <div class="field" style="flex:2"><label>작은 타이틀(킥커) 문구</label><input type="text" id="hero-kicker-text" value="${escAttr(h.kicker.text)}"></div>
-        ${rangeRowHtml2("hero-kicker-size", "글자 크기 (px)", h.kicker.fontSize, 10, 22)}
+        ${rangeRowHtml2("hero-kicker-size", "글자 크기 (px, 최대 120)", h.kicker.fontSize, 10, 120)}
       </div>
       <div class="field">${colorRowHtml("hero-kicker-color", "킥커 색상", h.kicker.color)}</div>
+      ${positionControlHtml("hero-kicker-pos", "킥커 위치 이동", h.kicker.offsetX || 0, h.kicker.offsetY || 0, HERO_OFFSET_OPT)}
       <div class="field"><label>메인 헤드라인 (줄바꿈 가능)</label><textarea id="hero-title-text" style="min-height:90px">${escHtml(h.title.text)}</textarea></div>
       <div class="field-row">
-        ${rangeRowHtml2("hero-title-size", "헤드라인 글자 크기 (px, 최대값)", h.title.fontSize, 32, 140)}
+        ${rangeRowHtml2("hero-title-size", "헤드라인 글자 크기 (px, 최대 120)", h.title.fontSize, 12, 120)}
         ${colorRowHtml("hero-title-color", "헤드라인 색상", h.title.color)}
       </div>
-      <div class="field">
+      ${positionControlHtml("hero-title-pos", "메인 헤드라인 위치 이동", h.title.offsetX || 0, h.title.offsetY || 0, HERO_OFFSET_OPT)}
+      <div class="field" style="margin-top:16px">
         <label>헤드라인 등장 애니메이션</label>
         <select id="hero-anim">
           <option value="fade" ${h.animation === "fade" ? "selected" : ""}>알파값(서서히 진해짐)</option>
@@ -614,9 +621,16 @@ function renderHeroPanel() {
       </div>
       <div class="field-row" style="margin-top:14px">
         <div class="field" style="flex:2"><label>서브 문구</label><input type="text" id="hero-sub-text" value="${escAttr(h.sub.text)}"></div>
-        ${rangeRowHtml2("hero-sub-size", "글자 크기 (px)", h.sub.fontSize, 10, 26)}
+        ${rangeRowHtml2("hero-sub-size", "글자 크기 (px, 최대 120)", h.sub.fontSize, 10, 120)}
       </div>
       <div class="field">${colorRowHtml("hero-sub-color", "서브 문구 색상", h.sub.color)}</div>
+      ${positionControlHtml("hero-sub-pos", "서브 문구 위치 이동", h.sub.offsetX || 0, h.sub.offsetY || 0, HERO_OFFSET_OPT)}
+    </div>
+    <div class="card">
+      <h3>추가 글자 · PNG 이미지 (자유 배치 레이어)</h3>
+      <p class="field-hint" style="margin-bottom:12px">히어로 화면 위에 원하는 글자나 PNG 이미지를 얼마든지 올릴 수 있습니다. 위치는 화면 가로·세로 % (50 / 50 = 정중앙)로 지정하며, 메인 글자의 앞 또는 뒤에 겹치게 둘 수 있습니다.</p>
+      <div id="hero-layers-list"></div>
+      <div class="top-actions"><button class="btn add-row" id="hero-layer-add-text">+ 글자 추가</button><button class="btn add-row" id="hero-layer-add-image">+ PNG 이미지 추가</button></div>
     </div>
     <div class="card">
       <h3>텍스트 뱃지 (헤드라인과 아이콘 사이에 표시되는 태그형 배지)</h3>
@@ -754,7 +768,213 @@ function renderHeroPanel() {
   draw();
   document.getElementById("hero-tools-add").addEventListener("click", () => { h.tools.push({ type: "text", short: "Nw", image: "", color: "#3d5bff" }); draw(); });
 
+  bindHeroExtras(el, h);
   el.querySelector(".save-btn").addEventListener("click", persist);
+}
+
+/* ==================================================================
+   HERO 확장: 위치 이동 컨트롤 / 추가 레이어(글자·PNG) / 실시간 미리보기
+   ================================================================== */
+const HERO_OFFSET_OPT = { unit: "px", xmin: -600, xmax: 600, ymin: -400, ymax: 400, step: 1, pad: 10, cx: 0, cy: 0 };
+const HERO_LAYER_POS_OPT = { unit: "%", xmin: 0, xmax: 100, ymin: 0, ymax: 100, step: 0.5, pad: 1, cx: 50, cy: 50 };
+
+/* 상하좌우 슬라이더 + 방향 버튼(▲◀●▶▼) 공용 컨트롤 */
+function positionControlHtml(prefix, title, x, y, o) {
+  return `
+    <div class="pos-ctrl">
+      <div class="sub-card-title">${title}</div>
+      <div class="pos-ctrl-body">
+        <div class="pos-ctrl-sliders">
+          ${rangeRowHtml2(`${prefix}-x`, `좌 ◀ ▶ 우 (${o.unit})`, x, o.xmin, o.xmax, o.step)}
+          ${rangeRowHtml2(`${prefix}-y`, `상 ▲ ▼ 하 (${o.unit})`, y, o.ymin, o.ymax, o.step)}
+        </div>
+        <div class="pos-pad" data-prefix="${prefix}">
+          <span></span><button type="button" class="btn btn-sm" data-dir="up" title="위로">▲</button><span></span>
+          <button type="button" class="btn btn-sm" data-dir="left" title="왼쪽으로">◀</button>
+          <button type="button" class="btn btn-sm" data-dir="reset" title="처음 위치로">●</button>
+          <button type="button" class="btn btn-sm" data-dir="right" title="오른쪽으로">▶</button>
+          <span></span><button type="button" class="btn btn-sm" data-dir="down" title="아래로">▼</button><span></span>
+        </div>
+      </div>
+    </div>`;
+}
+function bindPositionControl(prefix, o, onChange) {
+  const xi = document.getElementById(`${prefix}-x`);
+  const yi = document.getElementById(`${prefix}-y`);
+  if (!xi || !yi) return;
+  const apply = () => onChange(Number(xi.value), Number(yi.value));
+  bindRangeRow2(`${prefix}-x`, apply);
+  bindRangeRow2(`${prefix}-y`, apply);
+  const set = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); };
+  const pad = xi.closest(".pos-ctrl").querySelector(".pos-pad");
+  pad.querySelectorAll("[data-dir]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const d = b.dataset.dir;
+      if (d === "left") set(xi, Number(xi.value) - o.pad);
+      else if (d === "right") set(xi, Number(xi.value) + o.pad);
+      else if (d === "up") set(yi, Number(yi.value) - o.pad);
+      else if (d === "down") set(yi, Number(yi.value) + o.pad);
+      else { set(xi, o.cx); set(yi, o.cy); }
+    })
+  );
+}
+
+function heroLayerDefault(type) {
+  return type === "image"
+    ? { id: uid("hl"), type: "image", image: "", width: 300, x: 50, y: 50, rotate: 0, opacity: 100, front: true, visible: true }
+    : { id: uid("hl"), type: "text", text: "새 텍스트", fontSize: 48, color: "#ffffff", weight: 700, letterSpacing: 0, x: 50, y: 50, rotate: 0, opacity: 100, front: true, visible: true };
+}
+function heroLayerCardHtml(l, i, n) {
+  const isImg = l.type === "image";
+  const body = isImg
+    ? `${imageFieldHtml(`hl-${i}-img`, l.image, "투명 배경 PNG 권장 (2MB 미만)", 96)}
+       ${rangeRowHtml2(`hl-${i}-w`, "이미지 가로 크기 (px)", l.width ?? 300, 20, 1600)}`
+    : `<div class="field"><label>텍스트 (줄바꿈 가능)</label><textarea id="hl-${i}-text" style="min-height:60px">${escHtml(l.text || "")}</textarea></div>
+       <div class="field-row">
+         ${rangeRowHtml2(`hl-${i}-fs`, "글자 크기 (px, 최대 120)", l.fontSize ?? 48, 10, 120)}
+         ${colorRowHtml(`hl-${i}-color`, "글자 색상", l.color || "#ffffff")}
+       </div>
+       <div class="field-row">
+         <div class="field"><label>글자 굵기</label>
+           <select id="hl-${i}-weight">
+             ${[[300, "가늘게"], [400, "보통"], [500, "중간"], [700, "굵게"]].map(([v, t]) => `<option value="${v}" ${Number(l.weight || 700) === v ? "selected" : ""}>${t}</option>`).join("")}
+           </select>
+         </div>
+         ${rangeRowHtml2(`hl-${i}-ls`, "자간 (-10 ~ 50)", l.letterSpacing ?? 0, -10, 50)}
+       </div>`;
+  return `
+    <div class="item-card hero-layer-card" style="flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <strong style="font-size:13px">레이어 ${i + 1} · ${isImg ? "PNG 이미지" : "글자"}</strong>
+        <div class="top-actions" style="align-items:center">
+          <label class="toggle-inline"><span>표시</span>${toggleSwitchHtml(`hl-${i}-vis`, l.visible !== false)}</label>
+          <button class="btn btn-sm" data-act="up" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn btn-sm" data-act="down" ${i === n - 1 ? "disabled" : ""}>↓</button>
+          <button class="btn btn-sm btn-danger" data-act="del">삭제</button>
+        </div>
+      </div>
+      ${body}
+      ${positionControlHtml(`hl-${i}-pos`, "위치 이동 (히어로 화면 기준 % · 50 / 50 = 정중앙)", l.x ?? 50, l.y ?? 50, HERO_LAYER_POS_OPT)}
+      <div class="field-row">
+        ${rangeRowHtml2(`hl-${i}-rot`, "회전 (°)", l.rotate ?? 0, -180, 180)}
+        ${rangeRowHtml2(`hl-${i}-op`, "투명도 (%)", l.opacity ?? 100, 0, 100)}
+        <div class="field"><label>겹침 순서</label>
+          <select id="hl-${i}-z">
+            <option value="front" ${l.front !== false ? "selected" : ""}>메인 글자보다 위</option>
+            <option value="back" ${l.front === false ? "selected" : ""}>메인 글자보다 아래</option>
+          </select>
+        </div>
+      </div>
+    </div>`;
+}
+
+function bindHeroExtras(el, h) {
+  if (!Array.isArray(h.layers)) h.layers = [];
+  const preview = () => renderHeroPreview(h);
+
+  // 메인 글자(킥커/헤드라인/서브) 위치 이동
+  [["hero-kicker-pos", h.kicker], ["hero-title-pos", h.title], ["hero-sub-pos", h.sub]].forEach(([id, t]) =>
+    bindPositionControl(id, HERO_OFFSET_OPT, (x, y) => { t.offsetX = x; t.offsetY = y; })
+  );
+
+  // 추가 레이어
+  const listEl = document.getElementById("hero-layers-list");
+  const drawLayers = () => {
+    listEl.innerHTML = h.layers.length
+      ? h.layers.map((l, i) => heroLayerCardHtml(l, i, h.layers.length)).join("")
+      : `<p class="field-hint" style="margin-bottom:12px">아직 추가한 글자/이미지가 없습니다. 아래 버튼으로 추가해 보세요.</p>`;
+    h.layers.forEach((l, i) => {
+      const cb = document.getElementById(`hl-${i}-vis`);
+      cb.addEventListener("change", () => { l.visible = cb.checked; preview(); });
+      bindPositionControl(`hl-${i}-pos`, HERO_LAYER_POS_OPT, (x, y) => { l.x = x; l.y = y; preview(); });
+      bindRangeRow2(`hl-${i}-rot`, (v) => { l.rotate = v; preview(); });
+      bindRangeRow2(`hl-${i}-op`, (v) => { l.opacity = v; preview(); });
+      document.getElementById(`hl-${i}-z`).addEventListener("change", (e) => { l.front = e.target.value === "front"; preview(); });
+      if (l.type === "image") {
+        bindImageField(`hl-${i}-img`, (v) => { l.image = v; preview(); });
+        bindRangeRow2(`hl-${i}-w`, (v) => { l.width = v; preview(); });
+      } else {
+        document.getElementById(`hl-${i}-text`).addEventListener("input", (e) => { l.text = e.target.value; preview(); });
+        bindRangeRow2(`hl-${i}-fs`, (v) => { l.fontSize = v; preview(); });
+        bindColorRow(`hl-${i}-color`, (v) => { l.color = v; preview(); });
+        document.getElementById(`hl-${i}-weight`).addEventListener("change", (e) => { l.weight = Number(e.target.value); preview(); });
+        bindRangeRow2(`hl-${i}-ls`, (v) => { l.letterSpacing = v; preview(); });
+      }
+    });
+    listEl.querySelectorAll(".hero-layer-card").forEach((card, i) =>
+      card.querySelectorAll("[data-act]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const a = b.dataset.act;
+          if (a === "del") { if (!confirm("이 레이어를 삭제할까요?")) return; h.layers.splice(i, 1); }
+          else if (a === "up" && i > 0) [h.layers[i - 1], h.layers[i]] = [h.layers[i], h.layers[i - 1]];
+          else if (a === "down" && i < h.layers.length - 1) [h.layers[i + 1], h.layers[i]] = [h.layers[i], h.layers[i + 1]];
+          drawLayers();
+          preview();
+        })
+      )
+    );
+  };
+  drawLayers();
+  document.getElementById("hero-layer-add-text").addEventListener("click", () => { h.layers.push(heroLayerDefault("text")); drawLayers(); preview(); });
+  document.getElementById("hero-layer-add-image").addEventListener("click", () => { h.layers.push(heroLayerDefault("image")); drawLayers(); preview(); });
+
+  // 미리보기: 패널 안의 모든 입력(배경/글자/색상 등)에 반응
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); };
+  const onClick = (e) => { if (e.target.closest("[data-dir], .btn")) schedule(); };
+  if (el._heroPvOff) el._heroPvOff(); // 다시 그릴 때 이전 리스너 제거
+  el.addEventListener("input", schedule);
+  el.addEventListener("change", schedule);
+  el.addEventListener("click", onClick);
+  el._heroPvOff = () => {
+    el.removeEventListener("input", schedule);
+    el.removeEventListener("change", schedule);
+    el.removeEventListener("click", onClick);
+    window.removeEventListener("resize", schedule);
+  };
+  document.getElementById("hero-pv-pin").addEventListener("change", (e) => {
+    document.getElementById("hero-pv-card").style.position = e.target.checked ? "sticky" : "static";
+  });
+  window.addEventListener("resize", schedule);
+  // 패널이 처음 보일 때(폭이 0일 수 있음)도 맞추기 위해 사이드바 클릭 시 재계산
+  document.querySelectorAll('.side-link[data-panel="hero"]').forEach((b) => b.addEventListener("click", () => setTimeout(preview, 30)));
+  preview();
+}
+
+function renderHeroPreview(h) {
+  const stage = document.getElementById("hero-pv-stage");
+  const inner = document.getElementById("hero-pv-inner");
+  if (!stage || !inner) return;
+  const k = (stage.clientWidth || 420) / 1200;
+  inner.style.transform = `scale(${k})`;
+  const bg = h.background || {};
+  const bgImg = bg.type === "image" ? (bg.images && bg.images[0]) || bg.image : "";
+  inner.style.background = bg.type === "color" && bg.color ? bg.color : "#0e0f12";
+  inner.style.backgroundImage = bgImg ? `url("${bgImg}")` : "none";
+  inner.style.backgroundSize = "cover";
+  inner.style.backgroundPosition = "center";
+
+  const font = "'Space Grotesk','Noto Sans KR',sans-serif";
+  const pos = (o) => `left:${Number(o.offsetX) || 0}px;top:${Number(o.offsetY) || 0}px`;
+  const layers = (h.layers || [])
+    .filter((l) => l && l.visible !== false)
+    .map((l) => {
+      const base = `position:absolute;left:${Number(l.x ?? 50)}%;top:${Number(l.y ?? 50)}%;transform:translate(-50%,-50%) rotate(${Number(l.rotate) || 0}deg);opacity:${(l.opacity ?? 100) / 100};z-index:${l.front === false ? 0 : 3}`;
+      if (l.type === "image") {
+        if (!l.image) return `<div style="${base};width:${Number(l.width) || 300}px;height:${(Number(l.width) || 300) * 0.6}px;border:2px dashed #666;color:#888;display:flex;align-items:center;justify-content:center;font:20px ${font}">PNG 이미지</div>`;
+        return `<img src="${escAttr(l.image)}" alt="" style="${base};width:${Number(l.width) || 300}px;max-width:none;height:auto">`;
+      }
+      return `<div style="${base};color:${l.color || "#fff"};font-family:${font};font-size:${Number(l.fontSize) || 48}px;font-weight:${l.weight || 700};letter-spacing:${(Number(l.letterSpacing) || 0) / 100}em;line-height:1.1;white-space:pre;text-align:center">${escHtml(l.text || "")}</div>`;
+    })
+    .join("");
+  inner.innerHTML = `
+    <div style="position:absolute;inset:0;display:flex;align-items:center;padding:76px 20px 0">
+      <div style="position:relative;z-index:1;font-family:${font}">
+        <p style="margin:0 0 18px;position:relative;letter-spacing:.3em;font-size:${h.kicker.fontSize}px;color:${h.kicker.color};${pos(h.kicker)}">${escHtml(h.kicker.text)}</p>
+        <h1 style="margin:0;position:relative;font-weight:700;line-height:1.02;font-size:${h.title.fontSize}px;color:${h.title.color};${pos(h.title)}">${escHtml(h.title.text).replace(/\n/g, "<br>")}</h1>
+        <p style="margin:24px 0 0;position:relative;max-width:46ch;font-size:${h.sub.fontSize}px;color:${h.sub.color};${pos(h.sub)}">${escHtml(h.sub.text)}</p>
+      </div>
+    </div>${layers}`;
 }
 
 /* ==================================================================
@@ -1476,9 +1696,24 @@ function renderIllustratorPanel() {
     ${backgroundCardHtml(key)}
     ${headingCardHtml(key)}
     <div class="card">
-      <h3>이미지 · 간격 설정</h3>
-      ${rangeRowHtml2("il-imgratio", "이미지 영역 비율 (%)", cfg.layout.imageRatio, 25, 70)}
-      ${rangeRowHtml2("il-rowgap", "작업과 작업 사이 간격 (px)", cfg.layout.rowGap, 0, 120)}
+      <h3>다단 설정 · 이미지 사각형 크기</h3>
+      ${rangeRowHtml2("il-columns", "한 줄에 표시할 작업 개수 (다단: 1 ~ 6단)", cfg.layout.columns || 1, 1, 6)}
+      <p class="field-hint" style="margin:-8px 0 14px">1단 = 기존처럼 왼쪽 이미지 / 오른쪽 글 배치, 2단 이상 = 카드형(이미지 위, 글 아래)으로 여러 개가 가로로 나란히 표시됩니다. 모바일에서는 자동으로 2단 → 1단으로 줄어듭니다.</p>
+      <div id="il-single-wrap">${rangeRowHtml2("il-imgratio", "[1단] 이미지 영역 비율 (줄 전체 폭 대비 %)", cfg.layout.imageRatio, 25, 70)}</div>
+      <div id="il-multi-wrap" class="field-row">
+        ${rangeRowHtml2("il-thumbwidth", "[다단] 이미지 사각형 가로 크기 (카드 폭 대비 %)", cfg.layout.thumbWidth ?? 100, 30, 100)}
+        ${rangeRowHtml2("il-colgap", "[다단] 카드 사이 가로 간격 (px)", cfg.layout.colGap ?? 24, 0, 120)}
+      </div>
+      ${rangeRowHtml2("il-thumbratio", "이미지 사각형 세로 비율 (가로 대비 %, 100 = 정사각형, 60 = 납작한 가로형, 140 = 세로형)", cfg.layout.thumbRatio ?? 100, 40, 160)}
+    </div>
+    <div class="card">
+      <h3>레이아웃 미리보기</h3>
+      <div id="il-pv"></div>
+      <p class="field-hint" style="margin-top:8px">현재 등록된 작업 이미지로 보여주는 대략적인 배치입니다.</p>
+    </div>
+    <div class="card">
+      <h3>간격 설정</h3>
+      ${rangeRowHtml2("il-rowgap", "작업과 작업 사이 세로 간격 (px)", cfg.layout.rowGap, 0, 120)}
       ${rangeRowHtml2("il-itemgap", "이미지-텍스트 사이 간격 (px)", cfg.layout.itemGap, 10, 100)}
     </div>
     <div class="card">
@@ -1498,6 +1733,16 @@ function renderIllustratorPanel() {
   bindSectionEnable(key);
   bindBackgroundCard(key);
   bindHeadingCard(key);
+  const ilToggle = () => {
+    const multi = (cfg.layout.columns || 1) > 1;
+    document.getElementById("il-single-wrap").style.display = multi ? "none" : "";
+    document.getElementById("il-multi-wrap").style.display = multi ? "" : "none";
+  };
+  bindRangeRow2("il-columns", (v) => { cfg.layout.columns = v; ilToggle(); });
+  bindRangeRow2("il-thumbwidth", (v) => (cfg.layout.thumbWidth = v));
+  bindRangeRow2("il-colgap", (v) => (cfg.layout.colGap = v));
+  bindRangeRow2("il-thumbratio", (v) => (cfg.layout.thumbRatio = v));
+  ilToggle();
   bindRangeRow2("il-imgratio", (v) => (cfg.layout.imageRatio = v));
   bindRangeRow2("il-rowgap", (v) => (cfg.layout.rowGap = v));
   bindRangeRow2("il-itemgap", (v) => (cfg.layout.itemGap = v));
@@ -1533,11 +1778,52 @@ function renderIllustratorPanel() {
     bindIllustratorSubImages(listEl, cfg.items, draw);
   };
   draw();
+  const ilPv = () => updateIllustratorPreview(cfg);
+  const ilSched = () => requestAnimationFrame(ilPv);
+  if (el._ilPvOff) el._ilPvOff(); // 다시 그릴 때 이전 리스너 제거
+  el.addEventListener("input", ilSched);
+  el.addEventListener("change", ilSched);
+  window.addEventListener("resize", ilSched);
+  el._ilPvOff = () => {
+    el.removeEventListener("input", ilSched);
+    el.removeEventListener("change", ilSched);
+    window.removeEventListener("resize", ilSched);
+  };
+  document.querySelectorAll('.side-link[data-panel="illustrator"]').forEach((b) => b.addEventListener("click", () => setTimeout(ilPv, 30)));
+  ilPv();
   document.getElementById(`add-${key}`).addEventListener("click", () => {
     cfg.items.push({ id: uid(key), image: "", title: "새 일러스트", description: "", programs: [], subImages: [], expand: { type: "text", text: "", image: "" } });
     draw();
   });
   el.querySelector(".save-btn").addEventListener("click", persist);
+}
+
+/* 일러스트 다단 레이아웃 미리보기 (실제 사이트 CSS 규칙을 축소해서 흉내냅니다) */
+function updateIllustratorPreview(cfg) {
+  const box = document.getElementById("il-pv");
+  if (!box) return;
+  const L = cfg.layout;
+  const cols = Math.max(1, Math.min(6, Number(L.columns) || 1));
+  const k = Math.min(1, (box.clientWidth || 700) / 1360); // 실제 사이트 폭(약 1360px) 대비 축소 비율
+  const ratio = Math.max(10, Number(L.thumbRatio) || 100);
+  const count = Math.min(Math.max(cfg.items.length, cols), cols * 2);
+  const gapRow = (L.rowGap ?? 40) * k, gapItem = (L.itemGap ?? 40) * k, gapCol = (L.colGap ?? 24) * k;
+  const thumb = (i, w) => {
+    const src = cfg.items[i] && cfg.items[i].image;
+    return `<div style="position:relative;width:${w}%;padding-top:${(w * ratio) / 100}%;border-radius:4px;background:#d9dce3 ${src ? `url('${escAttr(src)}') center/cover` : ""}"></div>`;
+  };
+  const lines = `<div style="height:7px;width:55%;background:#c3c7d1;border-radius:3px;margin:6px 0"></div><div style="height:5px;width:85%;background:#e0e2e8;border-radius:3px;margin:4px 0"></div><div style="height:5px;width:70%;background:#e0e2e8;border-radius:3px"></div>`;
+  let html;
+  if (cols === 1) {
+    const r = L.imageRatio ?? 46;
+    html = `<div style="display:flex;flex-direction:column;gap:${gapRow}px">` + Array.from({ length: count }, (_, i) =>
+      `<div style="display:grid;grid-template-columns:${r}% 1fr;gap:${gapItem}px;align-items:start">${thumb(i, 100)}<div>${lines}</div></div>`).join("") + `</div>`;
+  } else {
+    const w = L.thumbWidth ?? 100;
+    html = `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:${gapCol}px;row-gap:${gapRow}px;align-items:start">` + Array.from({ length: count }, (_, i) =>
+      `<div style="display:flex;flex-direction:column;gap:${gapItem}px">${thumb(i, w)}<div>${lines}</div></div>`).join("") + `</div>`;
+  }
+  box.innerHTML = `<div style="background:#16171c;border-radius:8px;padding:${18 * k + 6}px;overflow:hidden">${html.replace(/#c3c7d1/g, "#4a4d5a").replace(/#e0e2e8/g, "#33353f").replace(/#d9dce3/g, "#2a2c35")}</div>`;
 }
 
 /* 일러스트: 아래쪽에 표시되는 작은 납작한 보조 이미지(최대 5장 권장) */

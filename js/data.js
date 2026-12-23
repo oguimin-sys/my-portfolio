@@ -49,9 +49,11 @@ const DEFAULT_DATA = {
   adminAccounts: [{ id: "acc_default", label: "관리자", password: "admin1234" }],
 
   hero: {
-    kicker: { text: "GRAPHIC DESIGN PORTFOLIO", color: "#3d5bff", fontSize: 12 },
-    title: { text: "생각을\n시각화하는\n디자이너", color: "#f3f1ea", fontSize: 72 },
-    sub: { text: "이벤트/팝업, 배너, 상세페이지, 랜딩페이지, 일러스트 작업을 소개합니다.", color: "#9a9ba3", fontSize: 17 },
+    kicker: { text: "GRAPHIC DESIGN PORTFOLIO", color: "#3d5bff", fontSize: 12, offsetX: 0, offsetY: 0 },
+    title: { text: "생각을\n시각화하는\n디자이너", color: "#f3f1ea", fontSize: 72, offsetX: 0, offsetY: 0 },
+    sub: { text: "이벤트/팝업, 배너, 상세페이지, 랜딩페이지, 일러스트 작업을 소개합니다.", color: "#9a9ba3", fontSize: 17, offsetX: 0, offsetY: 0 },
+    /* 추가 레이어: 자유 텍스트 / PNG 이미지 (x, y 는 히어로 영역 기준 % 위치) */
+    layers: [],
     height: 100,
     animation: "fade",
     background: defaultBackground(),
@@ -189,7 +191,7 @@ const DEFAULT_DATA = {
     background: defaultBackground(),
     heading: defaultHeading("06", "ILLUSTRATOR", "일러스트를 활용한 캐릭터, 로고, 유튜브 채널 로고, 도트형 디지털 디자인 작업입니다."),
     style: { titleFontSize: 20, titleColor: "#f3f1ea", descFontSize: 14, descColor: "#9a9ba3" },
-    layout: { imageRatio: 46, rowGap: 40, itemGap: 40 },
+    layout: { columns: 1, imageRatio: 46, thumbWidth: 100, thumbRatio: 100, colGap: 24, rowGap: 40, itemGap: 40 },
     items: [
       { id: "il1", image: PH(700,500,"ILLUST 1"), title: "캐릭터 디자인", description: "일러스트를 활용한 캐릭터 디자인 작업입니다.", programs: ["Ai"],
         subImages: [PH(240,140,"SUB 1"), PH(240,140,"SUB 2"), PH(240,140,"SUB 3")],
