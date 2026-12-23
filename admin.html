@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADMIN · GRAPHIC DESIGN PORTFOLIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div id="login-gate">
+  <form class="login-box" id="login-form">
+    <h1>관리자 로그인</h1>
+    <p>포트폴리오 콘텐츠를 관리하려면 비밀번호를 입력하세요.</p>
+    <input type="password" id="login-pw" placeholder="비밀번호" autocomplete="current-password">
+    <button type="submit">로그인</button>
+    <p class="login-hint" id="login-error"></p>
+    <p class="login-hint">기본 비밀번호: admin1234 (로그인 후 "관리자 계정" 메뉴에서 변경/추가 가능)</p>
+  </form>
+</div>
+
+<div id="admin-app">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">PORTFOLIO<span>ADMIN</span></div>
+    <button class="side-link is-active" data-panel="site"><span class="side-link-label">사이트 설정</span></button>
+    <button class="side-link" data-panel="header"><span class="side-link-label">헤더 / 메뉴</span></button>
+    <button class="side-link" data-panel="order"><span class="side-link-label">섹션 순서</span></button>
+    <button class="side-link" data-panel="hero"><span class="side-link-label">히어로</span></button>
+    <button class="side-link" data-panel="custom"><span class="side-link-label">섹션 추가</span></button>
+    <button class="side-link" data-panel="event" data-section="eventPopup"><span class="side-link-label">EVENT / POPUP</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="hbanner" data-section="horizontalBanner"><span class="side-link-label">HORIZONTAL BANNER</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="vbanner" data-section="verticalBanner"><span class="side-link-label">VERTICAL BANNER</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="detail" data-section="detailPage"><span class="side-link-label">DETAIL PAGE</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="landing" data-section="landingPage"><span class="side-link-label">LANDING PAGE</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="illustrator" data-section="illustrator"><span class="side-link-label">ILLUSTRATOR</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="skills" data-section="skills"><span class="side-link-label">SKILLS</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="footer" data-section="footer"><span class="side-link-label">FOOTER</span><span class="off-dot"></span></button>
+    <button class="side-link" data-panel="dashboard"><span class="side-link-label">대시보드</span></button>
+    <button class="side-link" data-panel="accounts"><span class="side-link-label">관리자 계정</span></button>
+    <div class="side-foot">
+      <a href="index.html" target="_blank" id="btn-preview">사이트 미리보기 ↗</a>
+      <button id="btn-export">데이터 내보내기 (JSON)</button>
+      <button id="btn-import">데이터 불러오기 (JSON)</button>
+      <button id="btn-reset" style="color:#e5484d">기본값으로 초기화</button>
+      <button id="btn-logout">로그아웃</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none">
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <h2 id="topbar-title">사이트 설정</h2>
+      <span class="save-status" id="save-status">변경사항을 수정한 뒤 각 화면의 저장 버튼을 눌러주세요</span>
+    </div>
+    <p class="panel-subnote">※ 초록색 점이 켜진 섹션만 실제 사이트에 표시됩니다. 이미지는 업로드 시 자동으로 리사이즈/압축되어 저장 용량 초과를 방지합니다.</p>
+
+    <section class="panel is-active" id="panel-site"></section>
+    <section class="panel" id="panel-header"></section>
+    <section class="panel" id="panel-order"></section>
+    <section class="panel" id="panel-hero"></section>
+    <section class="panel" id="panel-custom"></section>
+    <section class="panel" id="panel-event"></section>
+    <section class="panel" id="panel-hbanner"></section>
+    <section class="panel" id="panel-vbanner"></section>
+    <section class="panel" id="panel-detail"></section>
+    <section class="panel" id="panel-landing"></section>
+    <section class="panel" id="panel-illustrator"></section>
+    <section class="panel" id="panel-skills"></section>
+    <section class="panel" id="panel-footer"></section>
+    <section class="panel" id="panel-dashboard"></section>
+    <section class="panel" id="panel-accounts"></section>
+  </main>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

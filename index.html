@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRAPHIC DESIGN PORTFOLIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="loading-mark"></div>
+  <p class="loading-text">LOADING</p>
+</div>
+
+<header id="site-header">
+  <div class="container header-inner">
+    <div class="logo" id="site-logo"></div>
+    <nav id="main-nav"></nav>
+    <button id="nav-burger" aria-label="메뉴 열기"><span></span></button>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="container">
+    <p class="hero-kicker" id="hero-kicker"></p>
+    <h1 class="hero-title" id="hero-title"></h1>
+    <p class="hero-sub" id="hero-sub"></p>
+    <div class="hero-tags" id="hero-tags"></div>
+    <div class="hero-tools" id="hero-tools"></div>
+  </div>
+</section>
+
+<div id="sections-container">
+<section class="section" id="event-popup">
+  <div class="container">
+    <div class="section-head" id="ep-head"></div>
+    <div id="ep-tabs"></div>
+    <div id="ep-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="horizontal-banner">
+  <div class="container"><div class="section-head" id="hb-head"></div></div>
+  <div class="marquee-row" id="hb-top"><div class="marquee-track"></div></div>
+  <div class="marquee-row reverse" id="hb-bottom"><div class="marquee-track"></div></div>
+  <div class="marquee-row" id="hb-row3"><div class="marquee-track"></div></div>
+</section>
+
+<section class="section" id="vertical-banner">
+  <div class="container">
+    <div class="section-head" id="vb-head"></div>
+    <div id="vb-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="detail-page">
+  <div class="container"><div class="section-head" id="dp-head"></div></div>
+  <div class="dp-carousel-wrap"><div id="dp-track"></div></div>
+  <div class="container">
+    <div class="dp-detail" id="dp-detail">
+      <div class="dp-detail-inner">
+        <button class="dp-close" aria-label="닫기">&times;</button>
+        <img class="dp-detail-img" src="" alt="">
+        <div class="dp-detail-title-row">
+          <h3 class="dp-detail-title"></h3>
+          <div class="dp-detail-icons"></div>
+        </div>
+        <p class="dp-detail-desc"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="landing-page">
+  <div class="container">
+    <div class="section-head" id="lp-head"></div>
+    <div id="lp-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="illustrator">
+  <div class="container">
+    <div class="section-head" id="il-head"></div>
+    <div id="il-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="skills">
+  <div class="container">
+    <div class="section-head" id="sk-head"></div>
+    <div id="sk-tabs"></div>
+    <div id="sk-stage"></div>
+  </div>
+</section>
+</div>
+
+<footer id="site-footer">
+  <div class="container" id="footer-content"></div>
+</footer>
+
+<div id="img-modal">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box">
+    <button class="modal-close" aria-label="닫기">&times;</button>
+    <img class="modal-img" src="" alt="">
+    <p class="modal-title"></p>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
